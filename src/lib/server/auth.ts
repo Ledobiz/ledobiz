@@ -62,11 +62,11 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   return { id, name, email, role };
 }
 
-export type Area = "overview" | "quotes" | "projects" | "clients" | "finance" | "settings";
+export type Area = "overview" | "quotes" | "leads" | "projects" | "clients" | "finance" | "settings";
 
 const access: Record<Role, Area[]> = {
-  ADMIN: ["overview", "quotes", "projects", "clients", "finance", "settings"],
-  PROJECT_LEAD: ["overview", "quotes", "projects", "clients"],
+  ADMIN: ["overview", "quotes", "leads", "projects", "clients", "finance", "settings"],
+  PROJECT_LEAD: ["overview", "quotes", "leads", "projects", "clients"],
   FINANCE: ["overview", "clients", "finance"],
   MEMBER: ["overview", "projects"],
 };

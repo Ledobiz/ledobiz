@@ -5,8 +5,10 @@ import { healthTone, projectTypeLabel } from "@/components/admin/status";
 import { btnPrimary, btnSmall, Card, CardHeader, Chip, DataTable, EmptyState, Notice, PageHeader, Stat, td, type Tone } from "@/components/admin/ui";
 import { invoiceTotals, milestoneEnd, projectHealth } from "@/lib/admin/domain";
 import { dueLabel, formatShortDate, moneyShort } from "@/lib/admin/format";
+import { dueText, leadSteps } from "@/lib/admin/leads";
 import { canAccess, requireUser } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
+import { dueLeadMessages } from "@/lib/server/leads";
 import { getSettings, readRates, toReporting } from "@/lib/server/settings";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -22,8 +24,9 @@ export default async function OverviewPage({ searchParams }: PageProps<"/zeus">)
   const since = new Date(now.getTime() - 90 * DAY);
   const showFinance = canAccess(user.role, "finance");
   const showQuotes = canAccess(user.role, "quotes");
+  const showLeads = canAccess(user.role, "leads");
 
-  const [newQuotes, ongoing, paidInvoices, expenses] = await Promise.all([
+  const [newQuotes, ongoing, paidInvoices, expenses, dueLeads] = await Promise.all([
     showQuotes ? db().quoteRequest.findMany({ where: { status: "NEW" }, orderBy: { createdAt: "asc" }, take: 6 }) : [],
     db().project.findMany({
       where: { status: "ONGOING" },
@@ -32,6 +35,7 @@ export default async function OverviewPage({ searchParams }: PageProps<"/zeus">)
     }),
     showFinance ? db().invoice.findMany({ where: { status: "PAID", paidAt: { gte: since } }, include: { items: true } }) : [],
     showFinance ? db().expense.findMany({ where: { spentOn: { gte: since } } }) : [],
+    showLeads ? dueLeadMessages(now) : [],
   ]);
   const newQuoteCount = showQuotes ? await db().quoteRequest.count({ where: { status: "NEW" } }) : 0;
 
@@ -65,6 +69,24 @@ export default async function OverviewPage({ searchParams }: PageProps<"/zeus">)
         actions={canAccess(user.role, "projects") && user.role !== "MEMBER" ? <Link href="/zeus/projects/new" className={btnPrimary}><PlusIcon size={16} />New project</Link> : undefined}
       />
       {denied && <Notice tone="warn">Your role doesn’t have access to that section. Ask an admin if you need it.</Notice>}
+
+      {dueLeads.length > 0 && (
+        <Card aria-labelledby="leads-title" className="overflow-hidden">
+          <CardHeader id="leads-title" title={`Leads to message today (${dueLeads.length})`} subtitle="Send each one from the Leads page and the next message is scheduled for you." action={<Link href="/zeus/leads" className={btnSmall}>Open leads</Link>} />
+          <ul className="m-0 flex list-none flex-col p-0">
+            {dueLeads.slice(0, 5).map((message) => {
+              const when = dueText(message.dueAt ?? now, now);
+              return (
+                <li key={message.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-5 py-3 first:border-t-0">
+                  <Link href={`/zeus/leads/${message.leadId}`} className="min-w-0 flex-1 font-medium text-midnight">{message.lead.company}</Link>
+                  <Chip tone="info">{leadSteps[message.step].name}</Chip>
+                  <Chip tone={when.late ? "warn" : "neutral"}>{when.text}</Chip>
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
 
       <section aria-label="Key numbers" className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-4">
         {showQuotes && <Stat label="New quote requests" value={newQuoteCount} note={lateQuotes ? `${lateQuotes} past the ${settings.quoteReplyHours}-hour reply promise` : "All within the reply promise"} noteTone={lateQuotes ? "bad" : "ok"} />}

@@ -59,7 +59,7 @@ function loadOneSignal(appId: string): Promise<OneSignalSdk> {
 
 type State = "loading" | "unsupported" | "blocked" | "off" | "on" | "error";
 
-/** Links this browser (laptop, phone…) to the signed-in admin for new-quote alerts, and lists linked devices. */
+/** Links this browser (laptop, phone…) to the signed-in admin for new-quote and lead alerts, and lists linked devices. */
 export function PushToggle({ appId, userId, devices, devicesError }: { appId: string; userId: string; devices: PushDeviceView[]; devicesError?: string }) {
   const router = useRouter();
   const [state, setState] = useState<State>("loading");
@@ -140,8 +140,8 @@ export function PushToggle({ appId, userId, devices, devicesError }: { appId: st
         </span>
         <span aria-live="polite" className="text-[13px] text-muted">
           {state === "loading" && "Loading OneSignal…"}
-          {state === "off" && "Connect this browser to get a notification for every new quote request, even when this tab is closed."}
-          {state === "on" && "New quote requests will show up as notifications on this device."}
+          {state === "off" && "Connect this browser to get a notification for every new quote request, and a morning reminder when leads are due a message, even when this tab is closed."}
+          {state === "on" && "New quote requests and lead reminders will show up as notifications on this device."}
           {state === "blocked" && "Notifications are blocked for this site. Allow them in the browser’s site settings (the icon left of the address bar), then reload."}
           {state === "unsupported" && "This browser can’t receive web push. On Android use Chrome; on a computer use Chrome, Edge, Firefox or Safari."}
           {state === "error" && problem}

@@ -10,6 +10,7 @@ import {
   sendWeeklyUpdate,
 } from "@/lib/server/client-emails";
 import { db } from "@/lib/server/db";
+import { remindDueLeads } from "@/lib/server/leads";
 import { isProviderConfigured } from "@/lib/server/payment-providers";
 import { getSettings } from "@/lib/server/settings";
 
@@ -18,7 +19,7 @@ import { getSettings } from "@/lib/server/settings";
  * Every check looks at the email history first, so running it twice in a day sends nothing new.
  */
 
-export type RunSummary = { ranAt: string; sent: Record<string, number>; skipped: string[]; errors: string[] };
+export type RunSummary = { ranAt: string; sent: Record<string, number>; skipped: string[]; errors: string[]; notes?: string[] };
 
 const DAY = 86_400_000;
 const LAGOS_OFFSET = 3_600_000; // West Africa Time, UTC+1, no daylight saving.
@@ -47,7 +48,7 @@ export async function runDailyEmails(now = new Date()): Promise<RunSummary> {
   const settings = await getSettings();
   const today = startOfLagosDay(now);
   const online = isProviderConfigured("PAYSTACK") || isProviderConfigured("FLUTTERWAVE");
-  const summary: RunSummary = { ranAt: now.toISOString(), sent: {}, skipped: [], errors: [] };
+  const summary: RunSummary = { ranAt: now.toISOString(), sent: {}, skipped: [], errors: [], notes: [] };
   let total = 0;
 
   async function attempt(category: EmailCategory, what: string, send: () => Promise<SendResult | "skipped-behind">): Promise<void> {
@@ -165,6 +166,17 @@ export async function runDailyEmails(now = new Date()): Promise<RunSummary> {
     for (const client of renewing) {
       await attempt("SUPPORT_RENEWAL", `${client.company} (plan renews)`, () => sendSupportRenewal(client.id, "renewal"));
     }
+  }
+
+  // Not an email: the morning push telling the team which leads to message today.
+  try {
+    const due = await remindDueLeads(now);
+    if (due) {
+      summary.notes?.push(`Lead reminder: pushed ${due} message${due === 1 ? "" : "s"} due today`);
+    }
+  } catch (cause) {
+    console.error("Lead reminder push failed", cause);
+    summary.errors.push(`Lead reminder push: ${cause instanceof Error ? cause.message : "unexpected error"}`);
   }
 
   await db().settings.update({ where: { id: "default" }, data: { automationLastRun: summary } });

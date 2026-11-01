@@ -32,13 +32,18 @@ const styles: Record<string, string> = {
 
 export type RichBody = { html: string; text: string };
 
-export function richEmailBody(editorHtml: string): RichBody {
-  const clean = unwrapListParagraphs(sanitizeHtml(editorHtml, {
+/** Keeps only the tags the editor makes, e.g. before saving editor HTML to show it again later. */
+export function sanitizeEditorHtml(editorHtml: string): string {
+  return unwrapListParagraphs(sanitizeHtml(editorHtml, {
     allowedTags: ["p", "br", "strong", "b", "em", "i", "u", "s", "a", "ul", "ol", "li", "h2", "h3", "blockquote"],
     allowedAttributes: { a: ["href"] },
     allowedSchemes: ["http", "https", "mailto", "tel"],
     transformTags: { h1: "h2", h4: "h3" },
   }));
+}
+
+export function richEmailBody(editorHtml: string): RichBody {
+  const clean = sanitizeEditorHtml(editorHtml);
   return {
     text: htmlToText(clean),
     // Styles are added after sanitising so nothing the editor sends can set its own.

@@ -61,6 +61,7 @@ export type OutgoingEmail = {
   quoteId?: string | null;
   projectId?: string | null;
   invoiceId?: string | null;
+  leadId?: string | null;
 };
 
 const billingCategories = new Set<EmailCategory>(["INVOICE", "PAYMENT_REMINDER", "PAYMENT_OVERDUE", "RECEIPT", "TRANSFER_PENDING", "PAYMENT_FAILED", "SUPPORT_RENEWAL"]);
@@ -142,6 +143,7 @@ export async function sendAndRecord(email: OutgoingEmail): Promise<{ id: string;
       quoteId: email.quoteId ?? null,
       projectId: email.projectId ?? null,
       invoiceId: email.invoiceId ?? null,
+      leadId: email.leadId ?? null,
     },
     select: { id: true },
   });

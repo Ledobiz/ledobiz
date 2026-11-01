@@ -29,6 +29,8 @@ export const quoteTone: Record<string, Tone> = { NEW: "info", REPLIED: "neutral"
 export const quoteLabel: Record<string, string> = { NEW: "New", REPLIED: "Replied", WON: "Won", LOST: "Lost" };
 
 export const clientTone: Record<ClientStatus, Tone> = { ACTIVE: "ok", PROSPECT: "info", PAST: "neutral" };
+export const leadStatusTone: Record<string, Tone> = { ACTIVE: "info", REPLIED: "ok", WON: "ok", NOT_INTERESTED: "neutral", FINISHED: "neutral" };
+
 export const clientLabel: Record<ClientStatus, string> = { ACTIVE: "Active", PROSPECT: "Prospect", PAST: "Past client" };
 
 export const projectStatusLabel: Record<string, string> = { PENDING: "Pending", ONGOING: "Ongoing", COMPLETED: "Completed", CANCELLED: "Cancelled" };

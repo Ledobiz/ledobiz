@@ -1,13 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { logout } from "@/app/zeus/actions/auth";
-import { ExternalIcon, FolderIcon, InboxIcon, OverviewIcon, SettingsIcon, UsersIcon, WalletIcon } from "@/components/admin/icons";
+import { ExternalIcon, FolderIcon, InboxIcon, OverviewIcon, SettingsIcon, TargetIcon, UsersIcon, WalletIcon } from "@/components/admin/icons";
 import { SidebarMenu } from "@/components/admin/mobile-menu";
 import { SidebarNav, type NavItem } from "@/components/admin/sidebar-nav";
 import { Avatar } from "@/components/admin/ui";
 import { roleLabels } from "@/lib/admin/format";
 import { canAccess, getSessionUser } from "@/lib/server/auth";
 import { db } from "@/lib/server/db";
+import { countDueLeadMessages } from "@/lib/server/leads";
 import { site } from "@/lib/site";
 
 export async function Sidebar() {
@@ -18,14 +19,16 @@ export async function Sidebar() {
 
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
-  const [newQuotes, overdueInvoices] = await Promise.all([
+  const [newQuotes, overdueInvoices, dueLeads] = await Promise.all([
     canAccess(user.role, "quotes") ? db().quoteRequest.count({ where: { status: "NEW" } }) : 0,
     canAccess(user.role, "finance") ? db().invoice.count({ where: { status: "SENT", dueDate: { lt: startOfToday } } }) : 0,
+    canAccess(user.role, "leads") ? countDueLeadMessages() : 0,
   ]);
 
   const items: NavItem[] = [
     { href: "/zeus", label: "Overview", icon: <OverviewIcon />, area: "overview" as const },
     { href: "/zeus/quotes", label: "Quote requests", icon: <InboxIcon />, area: "quotes" as const, badge: newQuotes ? { text: String(newQuotes), tone: "gold" as const } : undefined },
+    { href: "/zeus/leads", label: "Leads", icon: <TargetIcon />, area: "leads" as const, badge: dueLeads ? { text: String(dueLeads), tone: "gold" as const } : undefined },
     { href: "/zeus/projects", label: "Projects", icon: <FolderIcon />, area: "projects" as const },
     { href: "/zeus/clients", label: "Clients", icon: <UsersIcon />, area: "clients" as const },
     { href: "/zeus/finances", label: "Finances", icon: <WalletIcon />, area: "finance" as const, badge: overdueInvoices ? { text: `${overdueInvoices} overdue`, tone: "red" as const } : undefined },
@@ -35,7 +38,7 @@ export async function Sidebar() {
     .map((item) => ({ href: item.href, label: item.label, icon: item.icon, badge: item.badge }));
 
   return (
-    <SidebarFrame alert={newQuotes > 0 || overdueInvoices > 0}>
+    <SidebarFrame alert={newQuotes > 0 || overdueInvoices > 0 || dueLeads > 0}>
       <SidebarNav items={items} />
       <div className="mt-auto flex flex-col gap-3">
         <Link href="/" className="flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 text-sm text-mist no-underline hover:bg-white/5 hover:text-white">
@@ -82,7 +85,7 @@ export function SidebarSkeleton() {
   return (
     <SidebarFrame menu={false}>
       <div className="hidden flex-col gap-2 nav:flex">
-        {Array.from({ length: 6 }, (_, index) => (
+        {Array.from({ length: 7 }, (_, index) => (
           <span key={index} className="h-[42px] animate-pulse rounded-lg bg-white/5" />
         ))}
       </div>

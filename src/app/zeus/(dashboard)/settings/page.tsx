@@ -78,7 +78,7 @@ export default async function SettingsPage() {
 
       {pushApp && (
         <Card aria-labelledby="push-title" className="scroll-mt-4">
-          <CardHeader id="push-title" title="Push alerts on your devices" subtitle="Get a notification for every new quote request. Connect each laptop and phone you use; alerts go to all of them." />
+          <CardHeader id="push-title" title="Push alerts on your devices" subtitle="Get a notification for every new quote request, and each morning when leads are due a message. Connect each laptop and phone you use; alerts go to all of them." />
           <div className="flex flex-col gap-4 p-5">
             <PushToggle appId={pushApp} userId={me.id} devices={pushDevices} devicesError={pushDevicesError} />
             <div className="flex flex-col gap-1.5 border-t border-line pt-3">
@@ -211,10 +211,11 @@ export default async function SettingsPage() {
             </span>
             <RunNowButton />
           </div>
-          {lastRun && (Object.keys(lastRun.sent).length > 0 || lastRun.skipped.length > 0 || lastRun.errors.length > 0) && (
+          {lastRun && (Object.keys(lastRun.sent).length > 0 || lastRun.skipped.length > 0 || lastRun.errors.length > 0 || (lastRun.notes?.length ?? 0) > 0) && (
             <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[13px]">
               {Object.entries(lastRun.sent).map(([label, count]) => <li key={label}>{label}: <strong>{count}</strong></li>)}
               {lastRun.errors.map((error) => <li key={error} className="text-danger">{error}</li>)}
+              {lastRun.notes?.map((note) => <li key={note}>{note}</li>)}
               {lastRun.skipped.map((note) => <li key={note} className="text-muted">Skipped: {note}</li>)}
             </ul>
           )}

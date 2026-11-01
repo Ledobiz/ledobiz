@@ -68,6 +68,7 @@ enum EmailCategory {
   PAYMENT_FAILED
   FEEDBACK_REQUEST
   SUPPORT_RENEWAL
+  LEAD_OUTREACH
 }
 
 enum EmailStatus {
@@ -353,9 +354,12 @@ model Email {
   project           Project?       @relation(fields: [projectId], references: [id], onDelete: SetNull)
   invoiceId         String?
   invoice           Invoice?       @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  leadId            String?
+  lead              Lead?          @relation(fields: [leadId], references: [id], onDelete: SetNull)
   createdAt         DateTime       @default(now())
 
   @@index([clientId, createdAt])
+  @@index([leadId])
   @@index([quoteId])
   @@index([projectId])
 }
@@ -373,6 +377,62 @@ model Activity {
 
   @@index([quoteId, createdAt])
   @@index([projectId, createdAt])
+}
+
+enum LeadStatus {
+  ACTIVE
+  REPLIED
+  WON
+  NOT_INTERESTED
+  FINISHED
+}
+
+/// A company we'd like to work with (usually found on Google Maps), worked through a four-message outreach sequence.
+model Lead {
+  id          String     @id @default(cuid())
+  company     String
+  /// What the business does, e.g. "Private dental clinic with two branches".
+  industry    String?
+  about       String?
+  contactName String?
+  email       String?
+  /// Also used for WhatsApp.
+  phone       String?
+  website     String?
+  address     String?
+  mapsUrl     String?
+  /// Our own notes: what they seem to need, the angle to pitch.
+  notes       String?
+  status      LeadStatus @default(ACTIVE)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  messages LeadMessage[]
+  emails   Email[]
+
+  @@index([status])
+  @@index([company])
+}
+
+/// One step of a lead's sequence (0 = initial message, 3 = final). Done once every channel the lead has is sent.
+model LeadMessage {
+  id             String    @id @default(cuid())
+  leadId         String
+  lead           Lead      @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  step           Int
+  subject        String    @default("")
+  body           String
+  aiAssisted     Boolean   @default(false)
+  /// Start of the Lagos day it's due; empty until the step before is done.
+  dueAt          DateTime?
+  emailSentAt    DateTime?
+  whatsappSentAt DateTime?
+  completedAt    DateTime?
+  /// Last morning push that listed this step, so a second run that day stays quiet.
+  remindedAt     DateTime?
+
+  @@unique([leadId, step])
+  @@index([completedAt, dueAt])
 }
 
 /// One row (id = "default") holding company-wide settings.

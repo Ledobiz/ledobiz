@@ -64,3 +64,20 @@ export function htmlToText(html: string): string {
 export function isBlankHtml(html: string): boolean {
   return htmlToText(html).length === 0;
 }
+
+/** Text saved before a field used the editor (or an AI draft) as editor HTML; editor HTML is left as it is. */
+export function asEditorHtml(value: string): string {
+  return /^\s*<(p|h[23]|ul|ol|blockquote)[\s>]/i.test(value) ? value : textToHtml(value);
+}
+
+/** Editor HTML as a WhatsApp message: bold, italic and strikethrough use WhatsApp's own *, _ and ~ marks. */
+export function htmlToWhatsapp(html: string): string {
+  const wrap = (symbol: string) => (_match: string, inner: string) => (inner.trim() ? `${symbol}${inner.trim()}${symbol}` : inner);
+  return htmlToText(
+    html
+      .replace(/<(?:strong|b)(?:\s[^>]*)?>([\s\S]*?)<\/(?:strong|b)>/gi, wrap("*"))
+      .replace(/<(?:em|i)(?:\s[^>]*)?>([\s\S]*?)<\/(?:em|i)>/gi, wrap("_"))
+      .replace(/<s(?:\s[^>]*)?>([\s\S]*?)<\/s>/gi, wrap("~"))
+      .replace(/<(h[23])(?:\s[^>]*)?>([\s\S]*?)<\/h[23]>/gi, (_match, tag: string, inner: string) => `<${tag}>${wrap("*")(_match, inner)}</${tag}>`),
+  );
+}
